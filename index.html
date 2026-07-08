@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chord Transposer - Đổi tone hợp âm</title>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=BTsnTU9NK5dUy7iLO19OHoPuw4Qk-3h3u5de7JXWDD5Kk0hF184OG2tWTVp4m9IaJ59U7JSsKJfZ9M3vJt9jxfmQd3UKCB180ORP-mwct7yTvGL1sJrpV71RPOu8yQW3hcTcqUC4o3ToFVEU5dLS0G84a6YvU74je-lhPsAAPjJ7bM9DHrhEZv43YNgp0LKQWduf1dwkcsj_yNphZHecWVo2G5zek1-8At3Jsdbfpy8tpFjR9bwcuTRYRJJPEjBtpe13IfLnWjo8qDrR0HJE-g" charset="UTF-8"></script><style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.24);
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #fb7185;
+      --shadow: 0 18px 60px rgba(0,0,0,.35);
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --editor-font-size: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 30rem),
+        radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.12), transparent 32rem),
+        var(--bg);
+    }
+
+    .page {
+      width: min(1320px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0 44px;
+    }
+
+    header {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .title h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+    }
+
+    .title p {
+      max-width: 760px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, .65);
+      color: #bae6fd;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(17, 24, 39, 0.82);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .toolbar {
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .toolbar-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field { grid-column: span 2; min-width: 0; }
+    .field.wide { grid-column: span 3; }
+    .field.actions { grid-column: span 5; }
+
+    label {
+      display: block;
+      margin: 0 0 7px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      background: rgba(15, 23, 42, .75);
+      outline: none;
+      font: inherit;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: rgba(56, 189, 248, .7);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, .12);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    button {
+      height: 42px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(31, 41, 55, .9);
+      color: var(--text);
+      font: 700 14px var(--sans);
+      cursor: pointer;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+    }
+
+    button:hover { transform: translateY(-1px); border-color: rgba(56, 189, 248, .55); }
+    button.primary { background: linear-gradient(135deg, #0284c7, #0ea5e9); border-color: rgba(186, 230, 253, .25); }
+    button.success { background: linear-gradient(135deg, #15803d, #22c55e); border-color: rgba(187, 247, 208, .22); }
+    button.danger { background: rgba(159, 18, 57, .55); border-color: rgba(251, 113, 133, .35); }
+    button.ghost { background: rgba(15, 23, 42, .38); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .editor { overflow: hidden; }
+
+    .editor-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, .38);
+    }
+
+    .editor-header h2 {
+      margin: 0;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 560px;
+      resize: vertical;
+      border: 0;
+      outline: none;
+      padding: 18px;
+      color: #e5e7eb;
+      background: rgba(2, 6, 23, .44);
+      font: var(--editor-font-size)/1.62 var(--mono);
+      white-space: pre;
+      overflow-wrap: normal;
+      tab-size: 2;
+    }
+
+    #preview {
+      min-height: 560px;
+      padding: 18px;
+      margin: 0;
+      color: #e5e7eb;
+      background: rgba(2, 6, 23, .44);
+      font: var(--editor-font-size)/1.62 var(--mono);
+      white-space: pre-wrap;
+      overflow: auto;
+    }
+
+    .chord {
+      color: #7dd3fc;
+      font-weight: 900;
+      text-shadow: 0 0 18px rgba(56, 189, 248, .16);
+    }
+
+    .statbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      background: rgba(15, 23, 42, .35);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, .45);
+    }
+
+    .help {
+      margin-top: 18px;
+      padding: 16px 18px;
+      color: #cbd5e1;
+      line-height: 1.65;
+      font-size: 14px;
+    }
+
+    .help code, .pill code {
+      color: #bae6fd;
+      background: rgba(14, 165, 233, .12);
+      border: 1px solid rgba(56, 189, 248, .2);
+      padding: 2px 5px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+
+    .library {
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .library-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, .38);
+    }
+
+    .library-header h2 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .library-body {
+      padding: 14px 16px 16px;
+    }
+
+    .song-save-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto auto auto auto;
+      gap: 9px;
+      align-items: center;
+      margin-bottom: 13px;
+    }
+
+    .import-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 42px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(15, 23, 42, .38);
+      color: var(--text);
+      font: 700 14px var(--sans);
+      cursor: pointer;
+      text-transform: none;
+      letter-spacing: 0;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .song-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .song-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(15, 23, 42, .45);
+    }
+
+    .song-title {
+      font-weight: 800;
+      color: #eaf6ff;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .song-meta {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .song-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .song-actions button {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .empty-songs {
+      grid-column: 1 / -1;
+      color: var(--muted);
+      padding: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      background: rgba(15, 23, 42, .28);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      max-width: min(440px, calc(100% - 36px));
+      padding: 13px 15px;
+      border: 1px solid rgba(125, 211, 252, .38);
+      border-radius: 14px;
+      background: rgba(15, 23, 42, .95);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+      font-size: 14px;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 980px) {
+      header { flex-direction: column; }
+      .toolbar-grid { grid-template-columns: repeat(6, 1fr); }
+      .field, .field.wide, .field.actions { grid-column: span 6; }
+      .main-grid { grid-template-columns: 1fr; }
+      .song-save-row { grid-template-columns: 1fr; }
+      textarea, #preview { min-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title">
+        <h1>Chord Transposer</h1>
+        <p>Paste lời bài hát kèm hợp âm vào ô bên trái, rồi tăng/hạ tone hoặc chọn giọng đích. Web chạy hoàn toàn trên máy của bạn, không cần mạng sau khi mở file.</p>
+      </div>
+      <div class="badge">🎸 Free · Offline · No login · Lưu bài bằng trình duyệt</div>
+    </header>
+
+    <section class="card toolbar">
+      <div class="toolbar-grid">
+        <div class="field">
+          <label>Giọng gốc</label>
+          <select id="sourceKey"></select>
+        </div>
+        <div class="field">
+          <label>Giọng đích</label>
+          <select id="targetKey"></select>
+        </div>
+        <div class="field">
+          <label>Tăng/giảm</label>
+          <input id="semitones" type="number" min="-99" max="99" value="0" />
+        </div>
+        <div class="field wide">
+          <label>Cỡ chữ: <span id="fontSizeLabel">14px</span></label>
+          <input id="fontSize" type="range" min="11" max="24" value="14" />
+        </div>
+        <div class="field actions">
+          <label>Thao tác</label>
+          <div class="button-row">
+            <button class="primary" id="downBtn">-1 tone</button>
+            <button class="primary" id="upBtn">+1 tone</button>
+            <button id="fontDownBtn">A-</button>
+            <button id="fontUpBtn">A+</button>
+            <button id="applyBtn">Áp dụng</button>
+            <button class="success" id="copyBtn">Copy kết quả</button>
+            <button class="ghost" id="downloadBtn">Tải TXT</button>
+            <button class="danger" id="clearBtn">Xóa</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card library">
+      <div class="library-header">
+        <div>
+          <h2>Bài hát của tôi</h2>
+          <div class="small">Lưu bài vào trình duyệt hiện tại bằng localStorage. Lần sau mở lại đúng file này vẫn thấy list bài hát.</div>
+        </div>
+        <span class="small" id="songCount">0 bài đã lưu</span>
+      </div>
+      <div class="library-body">
+        <div class="song-save-row">
+          <input id="songTitle" type="text" placeholder="Tên bài hát, ví dụ: Ngày phố sang mùa" />
+          <button class="success" id="saveSongBtn">Lưu bài này</button>
+          <button class="ghost" id="newSongBtn">Bài mới</button>
+          <button class="ghost" id="exportSongsBtn">Xuất JSON</button>
+          <label class="import-label" for="importSongsInput">Nhập JSON</label>
+          <input id="importSongsInput" type="file" accept="application/json,.json" hidden />
+        </div>
+        <div class="song-list" id="songList"></div>
+      </div>
+    </section>
+
+
+    <section class="main-grid">
+      <article class="card editor">
+        <div class="editor-header">
+          <h2>Input: lời + hợp âm</h2>
+          <span class="small">Hỗ trợ [C], [Am7], [F/G] và dòng chỉ có hợp âm.</span>
+        </div>
+        <textarea id="input" spellcheck="false"></textarea>
+        <div class="statbar">
+          <span class="pill" id="inputStats">0 dòng</span>
+          <span class="pill">Format khuyên dùng: <code>[C]Lời hát [G]ở đây</code></span>
+        </div>
+      </article>
+
+      <article class="card editor">
+        <div class="editor-header">
+          <h2>Output sau khi đổi tone</h2>
+          <span class="small" id="transposeLabel">Dịch 0 semitone</span>
+        </div>
+        <pre id="preview"></pre>
+        <div class="statbar">
+          <span class="pill" id="chordStats">0 hợp âm</span>
+          <span class="pill" id="keyStats">C → C</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="card help">
+      <strong>Cách dùng nhanh:</strong> Paste bài hát vào ô trái. Nếu hợp âm nằm trong ngoặc vuông như <code>[C]</code>, app sẽ đổi chính xác nhất. Nếu bài có dòng hợp âm riêng kiểu <code>C&nbsp;&nbsp;&nbsp;G&nbsp;&nbsp;&nbsp;Am&nbsp;&nbsp;&nbsp;F</code>, app cũng tự nhận diện. Có thể bấm <strong>+1/-1 tone</strong>, hoặc chọn <strong>Giọng gốc → Giọng đích</strong>. Ví dụ từ C sang D sẽ tự dịch +2 semitone. Khi tăng hoặc giảm đủ 12 semitone, app tự quay về <strong>0</strong>. Có thể đặt tên bài và bấm <strong>Lưu bài này</strong> để đưa vào mục <strong>Bài hát của tôi</strong>.
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const sharpNotes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const flatNotes = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+    const keyOptions = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
+    const noteMap = {
+      "C": 0, "B#": 0,
+      "C#": 1, "Db": 1,
+      "D": 2,
+      "D#": 3, "Eb": 3,
+      "E": 4, "Fb": 4,
+      "E#": 5, "F": 5,
+      "F#": 6, "Gb": 6,
+      "G": 7,
+      "G#": 8, "Ab": 8,
+      "A": 9,
+      "A#": 10, "Bb": 10,
+      "B": 11, "Cb": 11,
+      "H": 11
+    };
+
+    const flatFriendlyKeys = new Set(["F", "Bb", "Eb", "Ab", "Db", "Gb"]);
+    const chordRoot = "(?:[A-GH](?:#|b)?)";
+    const chordBody = "(?:maj|min|m|dim|aug|sus|add|M|°|ø|\\+|-|[0-9]|#|b|\\(|\\))*";
+    const fullChordPattern = new RegExp("^(" + chordRoot + ")(" + chordBody + ")?(?:\\/(" + chordRoot + "))?$");
+
+    const input = document.getElementById("input");
+    const preview = document.getElementById("preview");
+    const sourceKey = document.getElementById("sourceKey");
+    const targetKey = document.getElementById("targetKey");
+    const semitones = document.getElementById("semitones");
+    const fontSize = document.getElementById("fontSize");
+    const fontSizeLabel = document.getElementById("fontSizeLabel");
+    const transposeLabel = document.getElementById("transposeLabel");
+    const chordStats = document.getElementById("chordStats");
+    const inputStats = document.getElementById("inputStats");
+    const keyStats = document.getElementById("keyStats");
+    const toast = document.getElementById("toast");
+    const songTitle = document.getElementById("songTitle");
+    const saveSongBtn = document.getElementById("saveSongBtn");
+    const newSongBtn = document.getElementById("newSongBtn");
+    const exportSongsBtn = document.getElementById("exportSongsBtn");
+    const importSongsInput = document.getElementById("importSongsInput");
+    const songList = document.getElementById("songList");
+    const songCount = document.getElementById("songCount");
+    const SONG_STORAGE_KEY = "chordTransposerSongsV1";
+    let currentSongId = null;
+
+    function fillKeys() {
+      keyOptions.forEach(k => {
+        sourceKey.add(new Option(k, k));
+        targetKey.add(new Option(k, k));
+      });
+      sourceKey.value = "C";
+      targetKey.value = "C";
+    }
+
+    function mod(n, m) { return ((n % m) + m) % m; }
+
+    function normalizeShiftValue(value) {
+      const raw = Number(value) || 0;
+      if (raw === 0) return 0;
+      if (raw > 0) return raw % 12;
+      return -((-raw) % 12);
+    }
+
+    function setShift(value) {
+      semitones.value = normalizeShiftValue(value);
+    }
+
+    function getShift() {
+      const shift = normalizeShiftValue(semitones.value);
+      semitones.value = shift;
+      return shift;
+    }
+
+    function shiftLabel(shift) {
+      return shift > 0 ? "+" + shift : String(shift);
+    }
+
+    function shouldUseFlats() {
+      const flatFriendly = flatFriendlyKeys.has(targetKey.value);
+      return flatFriendly;
+    }
+
+    function transposeRoot(root, shift, useFlats) {
+      if (!root) return root;
+      const normalized = root === "H" ? "B" : root;
+      const value = noteMap[normalized];
+      if (value === undefined) return root;
+      const notes = useFlats ? flatNotes : sharpNotes;
+      return notes[mod(value + shift, 12)];
+    }
+
+    function transposeChord(chord, shift) {
+      const trimmed = chord.trim();
+      const match = trimmed.match(fullChordPattern);
+      if (!match) return chord;
+      const useFlats = shouldUseFlats();
+      const root = transposeRoot(match[1], shift, useFlats);
+      const suffix = match[2] || "";
+      const bass = match[3] ? "/" + transposeRoot(match[3], shift, useFlats) : "";
+      return root + suffix + bass;
+    }
+
+    function isChordToken(token) {
+      return fullChordPattern.test(token.trim());
+    }
+
+    function isLikelyChordLine(line) {
+      const clean = line.trim();
+      if (!clean) return false;
+      if (clean.includes("[")) return false;
+      const tokens = clean.split(/\s+/).filter(Boolean);
+      if (!tokens.length || tokens.length > 24) return false;
+      const chordCount = tokens.filter(isChordToken).length;
+      return chordCount >= 1 && chordCount / tokens.length >= 0.72;
+    }
+
+    function transposeChordLinePreservingSpaces(line, shift) {
+      return line.replace(/\S+/g, token => isChordToken(token) ? transposeChord(token, shift) : token);
+    }
+
+    function countChords(text) {
+      let count = 0;
+      const bracketMatches = text.match(/\[([^\]]+)\]/g) || [];
+      bracketMatches.forEach(item => {
+        const inner = item.slice(1, -1).trim();
+        if (isChordToken(inner)) count++;
+      });
+      text.split("\n").forEach(line => {
+        if (isLikelyChordLine(line)) {
+          line.trim().split(/\s+/).forEach(tok => { if (isChordToken(tok)) count++; });
+        }
+      });
+      return count;
+    }
+
+    function transposeText(text, shift) {
+      return text.split("\n").map(line => {
+        let converted = line.replace(/\[([^\]]+)\]/g, (all, inner) => {
+          const chord = inner.trim();
+          if (!isChordToken(chord)) return all;
+          return "[" + transposeChord(chord, shift) + "]";
+        });
+        if (isLikelyChordLine(converted)) {
+          converted = transposeChordLinePreservingSpaces(converted, shift);
+        }
+        return converted;
+      }).join("\n");
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", "'":"&#39;", "\"":"&quot;"}[c]));
+    }
+
+    function highlightChords(text) {
+      let html = escapeHTML(text);
+      html = html.replace(/\[([^\]]+)\]/g, (all, inner) => `<span class="chord">[${inner}]</span>`);
+      html = html.split("\n").map(line => {
+        const raw = line.replace(/<[^>]+>/g, "");
+        if (isLikelyChordLine(raw)) {
+          return line.replace(/(\S+)/g, '<span class="chord">$1</span>');
+        }
+        return line;
+      }).join("\n");
+      return html;
+    }
+
+    function syncSemitonesFromKeys() {
+      const from = noteMap[sourceKey.value];
+      const to = noteMap[targetKey.value];
+      setShift(mod(to - from, 12));
+      render();
+    }
+
+    function syncTargetFromSemitones() {
+      const from = noteMap[sourceKey.value];
+      const shift = getShift();
+      const notes = shouldUseFlats() ? flatNotes : sharpNotes;
+      targetKey.value = notes[mod(from + shift, 12)];
+      render();
+    }
+
+    function getOutputText() {
+      const shift = getShift();
+      return transposeText(input.value, shift);
+    }
+
+    function applyFontSize(value) {
+      const size = Math.max(11, Math.min(24, Number(value) || 14));
+      fontSize.value = size;
+      fontSizeLabel.textContent = size + "px";
+      document.documentElement.style.setProperty("--editor-font-size", size + "px");
+      localStorage.setItem("chordTransposerFontSize", String(size));
+    }
+
+    function render() {
+      const shift = getShift();
+      const output = getOutputText();
+      preview.innerHTML = highlightChords(output) || "Paste lời + hợp âm vào ô bên trái để bắt đầu.";
+      transposeLabel.textContent = `Dịch ${shiftLabel(shift)} semitone`;
+      chordStats.textContent = `${countChords(input.value)} hợp âm được nhận diện`;
+      const lines = input.value ? input.value.split("\n").length : 0;
+      inputStats.textContent = `${lines} dòng · ${input.value.length} ký tự`;
+      keyStats.textContent = `${sourceKey.value} → ${targetKey.value}`;
+    }
+
+
+    function loadSongsFromStorage() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(SONG_STORAGE_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveSongsToStorage(songs) {
+      localStorage.setItem(SONG_STORAGE_KEY, JSON.stringify(songs));
+    }
+
+    function deriveSongTitle() {
+      const typed = songTitle.value.trim();
+      if (typed) return typed;
+      const firstLyricLine = input.value.split("\n")
+        .map(line => line.replace(/\[[^\]]+\]/g, "").trim())
+        .find(line => line && !isLikelyChordLine(line));
+      return firstLyricLine ? firstLyricLine.slice(0, 60) : "Bài hát chưa đặt tên";
+    }
+
+    function formatSongDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+
+    function renderSongList() {
+      const songs = loadSongsFromStorage().sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+      songCount.textContent = `${songs.length} bài đã lưu`;
+      if (!songs.length) {
+        songList.innerHTML = `<div class="empty-songs">Chưa có bài nào. Paste hợp âm vào input, đặt tên bài rồi bấm <strong>Lưu bài này</strong>. Dữ liệu lưu trong trình duyệt hiện tại.</div>`;
+        return;
+      }
+      songList.innerHTML = songs.map(song => {
+        const title = escapeHTML(song.title || "Bài hát chưa đặt tên");
+        const updated = escapeHTML(formatSongDate(song.updatedAt));
+        const key = escapeHTML(`${song.sourceKey || "C"} → ${song.targetKey || "C"}`);
+        const shift = Number(song.shift || 0);
+        return `
+          <div class="song-item" data-id="${escapeHTML(song.id)}">
+            <div>
+              <div class="song-title">${title}</div>
+              <div class="song-meta">${key} · dịch ${shiftLabel(shift)} semitone<br/>Sửa lần cuối: ${updated}</div>
+            </div>
+            <div class="song-actions">
+              <button class="primary" data-action="load" data-id="${escapeHTML(song.id)}">Mở</button>
+              <button class="danger" data-action="delete" data-id="${escapeHTML(song.id)}">Xóa</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function saveCurrentSong() {
+      const title = deriveSongTitle();
+      const now = new Date().toISOString();
+      const songs = loadSongsFromStorage();
+      const existingIndex = currentSongId ? songs.findIndex(song => song.id === currentSongId) : -1;
+      const song = {
+        id: existingIndex >= 0 ? songs[existingIndex].id : String(Date.now()),
+        title,
+        body: input.value,
+        sourceKey: sourceKey.value,
+        targetKey: targetKey.value,
+        shift: getShift(),
+        fontSize: Number(fontSize.value) || 14,
+        createdAt: existingIndex >= 0 ? songs[existingIndex].createdAt : now,
+        updatedAt: now
+      };
+      if (existingIndex >= 0) songs[existingIndex] = song;
+      else songs.push(song);
+      saveSongsToStorage(songs);
+      currentSongId = song.id;
+      songTitle.value = title;
+      renderSongList();
+      showToast("Đã lưu bài hát vào Bài hát của tôi.");
+    }
+
+    function loadSong(id) {
+      const song = loadSongsFromStorage().find(item => item.id === id);
+      if (!song) return showToast("Không tìm thấy bài hát này.");
+      currentSongId = song.id;
+      songTitle.value = song.title || "";
+      input.value = song.body || "";
+      sourceKey.value = song.sourceKey || "C";
+      setShift(song.shift || 0);
+      syncTargetFromSemitones();
+      if (song.fontSize) applyFontSize(song.fontSize);
+      render();
+      showToast("Đã mở bài hát.");
+    }
+
+    function deleteSong(id) {
+      const songs = loadSongsFromStorage();
+      const song = songs.find(item => item.id === id);
+      if (!song) return;
+      if (!confirm(`Xóa bài "${song.title || "Bài hát chưa đặt tên"}" khỏi Bài hát của tôi?`)) return;
+      saveSongsToStorage(songs.filter(item => item.id !== id));
+      if (currentSongId === id) currentSongId = null;
+      renderSongList();
+      showToast("Đã xóa bài hát khỏi list.");
+    }
+
+    function newSong() {
+      currentSongId = null;
+      songTitle.value = "";
+      input.value = "";
+      sourceKey.value = "C";
+      targetKey.value = "C";
+      setShift(0);
+      render();
+      showToast("Đã tạo bài mới.");
+    }
+
+    function exportSongs() {
+      const songs = loadSongsFromStorage();
+      const blob = new Blob([JSON.stringify(songs, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "my-chord-songs.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Đã xuất thư viện bài hát ra JSON.");
+    }
+
+    function importSongs(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!Array.isArray(imported)) throw new Error("Invalid format");
+          const current = loadSongsFromStorage();
+          const merged = [...current];
+          imported.forEach(song => {
+            if (!song || typeof song !== "object") return;
+            const id = song.id || String(Date.now() + Math.random());
+            const index = merged.findIndex(item => item.id === id);
+            const cleanSong = {
+              id,
+              title: song.title || "Bài hát chưa đặt tên",
+              body: song.body || "",
+              sourceKey: song.sourceKey || "C",
+              targetKey: song.targetKey || "C",
+              shift: normalizeShiftValue(song.shift || 0),
+              fontSize: Number(song.fontSize) || 14,
+              createdAt: song.createdAt || new Date().toISOString(),
+              updatedAt: song.updatedAt || new Date().toISOString()
+            };
+            if (index >= 0) merged[index] = cleanSong;
+            else merged.push(cleanSong);
+          });
+          saveSongsToStorage(merged);
+          renderSongList();
+          showToast("Đã nhập thư viện bài hát.");
+        } catch (err) {
+          showToast("File JSON không đúng định dạng.");
+        } finally {
+          importSongsInput.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    document.getElementById("downBtn").addEventListener("click", () => {
+      setShift(getShift() - 1);
+      syncTargetFromSemitones();
+    });
+
+    document.getElementById("upBtn").addEventListener("click", () => {
+      setShift(getShift() + 1);
+      syncTargetFromSemitones();
+    });
+
+    document.getElementById("fontDownBtn").addEventListener("click", () => applyFontSize(Number(fontSize.value) - 1));
+    document.getElementById("fontUpBtn").addEventListener("click", () => applyFontSize(Number(fontSize.value) + 1));
+    fontSize.addEventListener("input", () => applyFontSize(fontSize.value));
+
+    document.getElementById("applyBtn").addEventListener("click", () => {
+      input.value = getOutputText();
+      sourceKey.value = targetKey.value;
+      setShift(0);
+      render();
+      showToast("Đã áp dụng output vào input.");
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const output = getOutputText();
+      try {
+        await navigator.clipboard.writeText(output);
+        showToast("Đã copy kết quả.");
+      } catch (err) {
+        showToast("Không copy tự động được. Hãy bôi đen output và copy thủ công.");
+      }
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const blob = new Blob([getOutputText()], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "chord-transposed.txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Đã tạo file TXT.");
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      input.value = "";
+      currentSongId = null;
+      render();
+      showToast("Đã xóa input.");
+    });
+
+    saveSongBtn.addEventListener("click", saveCurrentSong);
+    newSongBtn.addEventListener("click", newSong);
+    exportSongsBtn.addEventListener("click", exportSongs);
+    importSongsInput.addEventListener("change", () => importSongs(importSongsInput.files[0]));
+
+    songList.addEventListener("click", event => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const id = button.dataset.id;
+      if (button.dataset.action === "load") loadSong(id);
+      if (button.dataset.action === "delete") deleteSong(id);
+    });
+
+    input.addEventListener("input", render);
+    sourceKey.addEventListener("change", syncSemitonesFromKeys);
+    targetKey.addEventListener("change", syncSemitonesFromKeys);
+    semitones.addEventListener("input", syncTargetFromSemitones);
+
+    fillKeys();
+    applyFontSize(localStorage.getItem("chordTransposerFontSize") || 14);
+    renderSongList();
+    input.value = `[C]Ngày hôm qua em [G]đến\n[Am]Mang theo bao giấc [F]mơ\n\nC        G        Am       F\nLời hát đặt dưới dòng hợp âm vẫn transpose được`;
+    render();
+  </script>
+</body>
+</html>
